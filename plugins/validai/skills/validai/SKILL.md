@@ -2,14 +2,16 @@
 name: validai
 description: Prepare a prototype for user validation in ValidAI — read the prototype, recommend Task Flows from the PM's goals and validation evidence (in-person notes, transcripts, PRD), tag click targets with data-validai-target, then push to ValidAI or package a .validai file; also analyze ValidAI test results with your own AI (export the request, answer it, import the result). Use when the user mentions ValidAI, wants to test or validate a prototype with users, wants task flows created, or wants usability test results analyzed.
 metadata:
-  version: "2026.12.08"
+  version: "2026.12.09"
 ---
 
 # ValidAI: prepare a prototype for validation
 
 Use this when a PM wants to test a prototype in ValidAI: upload it, turn their goals and validation evidence into recommended **Task Flows**, and make testers' clicks register reliably.
 
-ValidAI app: https://validai.lukantan.com · Skill version: 2026.12.08
+ValidAI app: https://validai.lukantan.com · Skill version: 2026.12.09
+
+**Keeping this skill current.** The helper prints a notice after a push when a newer skill is out. In Claude Code, turn on auto-update (`/plugin` → Marketplaces → lukantan → Enable auto-update) or run `claude plugin update validai@lukantan`. In Claude.ai or Cowork, turn on **Sync automatically** for the plugin. Other assistants: download `AGENTS.md` and `validai-share.mjs` again from https://validai.lukantan.com/prototypes/new#assistant. When the PM asks which version they have, it's the one above.
 
 ## Ground rules
 
@@ -37,8 +39,8 @@ Ask in one message:
 For each recommended flow, show the PM:
 - a name, a one-line description (the goal), and a `rationale` that quotes the evidence
 - what testers see before they start: a `testTitle`, a short, friendly name for the test in plain words (e.g. "Buying event tickets", never a repo or file name like `checkoutFlow_v3`; ≤ 120 characters), and a `testIntro`, 2–4 short sentences that thank the tester, say what the app is for, and describe the task without hinting at how to do it, ending with an invitation to think aloud (≤ 2000 characters). ValidAI uses them as the title and intro on the invite link, and the PM can edit both there
-- the steps. For each: the instruction (what the tester is asked to do, in the tester's words, with no UI hints that give the answer away), a completion type, a target, and a `completionMessage`: one neutral sentence, in the tester's terms, saying what they just found or did (e.g. "You found the inventory summary showing the auction is light."). It's shown right before the ease rating, so no praise ("Great job!") and no hints about later steps; ≤ 200 characters
-- a `hint` for any step whose target isn't on the screen the tester is on when the step begins (they have to navigate to find it): one sentence pointing to the area, not the exact control (e.g. "Organization-wide options live under Settings in the left menu."); ≤ 300 characters. Testers see it only if they ask, and ValidAI records who did
+- the steps. For each: the instruction (what the tester is asked to do, in the tester's words, with no UI hints that give the answer away), a completion type, a target, and a `completionMessage`: one neutral sentence, in the tester's terms, saying what they just found or did (e.g. "You found the inventory summary showing the auction is light."). It's shown right before the ease rating, so no praise ("Great job!") and no hints about later steps; ≤ 200 characters. For a `self-report` step, describe what the tester was asked to do ("You looked at the dates this report covers."), never what they found or said ("You described the dates…"): Done is a button, so ValidAI hasn't captured an answer. When the answer matters, add an `intercept` with a `text` question right after that step to capture it (e.g. "What dates does this report cover, and what are they based on?")
+- a `hint` for any step whose target isn't on the screen the tester is on when the step begins (they have to navigate to find it): one sentence pointing to the area, not the exact control (e.g. "Organization-wide options live under Settings in the left menu."); ≤ 300 characters. Write it so it helps from wherever the tester might be: name the place they need to reach, not a route from one starting point ("Start from Reports in the left menu" misleads a tester who already got there another way). Testers see it only if they ask, and ValidAI records who did
 - an optional question after one step (`intercept`) and 1–2 session-end questions (`endIntercepts`)
 - 1–2 **context questions** about the tester, as extra `endIntercepts` with `"purpose": "context"`. Ask about their situation, not about the prototype: their role, team size, how often they do this task, or the tools they use for it (e.g. "Who on your team closes out an event?", "What do you reconcile deposits against?"). Choose questions whose answers would tell apart the different kinds of people this prototype is for. Prefer `choice` with 3–5 options plus a `text` follow-up only when the options can't cover it. Never ask for anything identifying (name, employer, email). ValidAI labels these answers "About the tester" in the session's notes and in the findings export
 
@@ -57,12 +59,15 @@ Keep flows to 3–7 steps, and ask sparingly. Wait for the PM's "yes" (or edits)
 
 - Add `data-validai-target="<tag>"` to each target: the control itself (button, link, input, select), not a layout wrapper. Tags are lowercase kebab-case, ≤ 64 characters (e.g. `ticket-ga`, `pay-now`).
 - When a step expects a specific choice in a `<select>`, tag the `<option>` (e.g. `<option data-validai-target="ticket-vip">`), not only the select. A tag on the select alone matches a choice only when the target's `label` equals the chosen option's text; if any choice counts, tag the select and leave `label` out.
+- **How `label` is matched:** only for a `<select>` tagged on the select itself, as above. On every other control (buttons, links, chips, options with their own tag) the tag alone decides and `label` is ignored, so a chip whose text differs from `label` still counts. Use `label` there only as a note for the PM.
 - JSX: `<button data-validai-target="pay-now">`. If a custom component doesn't pass unknown props through to the DOM, put the attribute on the DOM element inside it.
+- **Other ways to the same place.** For each target that opens a page or route, search the source for every other link or button that leads there (same `href`, route or handler). If one has no tag, a tester who uses it reaches the right place without completing the step. List them for the PM and ask whether to give each the same tag (then it counts) or leave it untagged (then it doesn't). Do this again on every iteration, because new links get added.
+- **Shared tags.** When one tag is on more than one control, list them and confirm with the PM that any of them should count. Otherwise give each its own tag.
 - Show the PM the diff before applying it. Then run the build.
 
 ## 5. Dry run
 
-First, write `validai-flows.json` (format and rules: `reference/manifest.md`). Set `prototype.builtWith` to the assistant you are running in (e.g. "Claude Code", "Claude.ai", "Cursor", "Codex") — ValidAI shows it as the prototype's "Built with" label. Also set `"generator": { "name": "validai-skill", "version": "2026.12.08" }` exactly as written here, so ValidAI can tell the PM when this skill is out of date.
+First, write `validai-flows.json` (format and rules: `reference/manifest.md`). Set `prototype.builtWith` to the assistant you are running in (e.g. "Claude Code", "Claude.ai", "Cursor", "Codex") — ValidAI shows it as the prototype's "Built with" label. Also set `"generator": { "name": "validai-skill", "version": "2026.12.09" }` exactly as written here, so ValidAI can tell the PM when this skill is out of date.
 
 Before anything is uploaded, walk every flow the way a tester would, against the local build. This catches steps that can't be done, controls that don't count when clicked, and instructions that give the answer away, so they're fixed before real testers spend time on them.
 
@@ -76,10 +81,11 @@ Before anything is uploaded, walk every flow the way a tester would, against the
    It prints one URL per flow. Each opens a tester screen: a bar with the step, **Show hint** (when the step has a hint), **Skip step** and (for self-report steps) **Done**, above the prototype. A step completes only when ValidAI would count it for a real tester. Every step outcome is printed by the server and saved to `validai-dryrun.json` next to the flows file. The file itself is never uploaded; item 7 copies each flow's final step results into `validai-flows.json`. Add `validai-dryrun.json` to the project's `.gitignore` if it has one.
 3. **Walk each flow blind.** If you can start subagents, give each flow to a fresh one whose brief holds only the flow's URL, the browser tool, and this role: *"You are a first-time tester. Do each step from its instruction, as a tester would. Don't read page source or `data-` attributes. If you're lost after a fair try, use Show hint (if the step has one). If you're still lost, use Skip step. After 3 failed actions on one step, skip it and say why. Note anything confusing: wording, labels, what you expected to happen. Report, per step, what you tried and what confused you."* Without subagents, walk it yourself without opening source files during the walk, and say in the report that the run wasn't blind.
 4. **Combine** the walker's notes with `validai-dryrun.json`. Give each problem one type:
-   - **Not tracked:** the walker did the right thing but the step didn't complete. Use the recorded events and the source to find out why (a tag on a wrapper instead of the control, a tag on a `<select>` but not the chosen `<option>`, a `label` that doesn't match). If the flow has `"trackerMissing": true`, the cause is the build blocking injected scripts (often a Content-Security-Policy meta tag).
+   - **Not tracked:** the walker did the right thing but the step didn't complete. Use the recorded events and the source to find out why (a tag on a wrapper instead of the control, a tag on a `<select>` but not the chosen `<option>`, a `label` that doesn't match). If the flow has `"trackerMissing": true` **and** no step recorded any events, the cause is the build blocking injected scripts (often a Content-Security-Policy meta tag). If events were recorded, tracking works and the warning was a slow first load: ignore it.
    - **Couldn't complete:** a dead end, a missing screen, a page error, or steps in an order that can't be done.
    - **Needed the hint:** flag it; it's fine for "find it" steps and never blocks.
    - **Wording:** the instruction names the control it asks the tester to find, is ambiguous, or doesn't match the screen; or a question reads poorly.
+   Known limits of a walker: native `<select>` lists don't show their options in screenshots, so walkers pick by typing the value; that's fine and isn't a problem with the flow. A step's done message appears about as fast as for a real tester; if it's more than a second late, mention it in the report.
 5. **Show the PM the report.** Start with this line, exactly: *"This checks that each flow works and reads clearly. It doesn't predict how testers will find it. Claude is more patient and more literal than real testers."* Then one block per flow: its name and how many steps worked, each step with ✓ or ✗ and any problem type, and for each problem the fix you propose.
 6. **Fix loop.** Make the fixes the PM approves (code, tags or flow text), rebuild, and run the dry run again on the flows you changed. Repeat until the PM is satisfied.
 7. **Record the result** in `validai-flows.json`: `"dryRun": "passed"` when every step completed without a skip, `"issues-accepted"` when the PM chose to go ahead with open problems, or `"skipped"` (item 1 above). For each flow you walked, also add its final run as `dryRunSteps` (format: `reference/manifest.md`): from `validai-dryrun.json`, each step's `outcome` and `hintUsed`, and, for a step with a problem from item 4, its `problem` (`not-tracked`, `couldnt-complete`, `needed-hint` or `wording`) and a one-line `note` (≤ 200 characters) saying what went wrong. Use only each flow's last run, never the fix loop's earlier attempts. ValidAI shows it on Insights → Compare next to real testers' results. When the dry run was skipped, or a flow wasn't walked on this build, remove that flow's `dryRunSteps` (and its entry in `validai-dryrun.json`) before upload: they describe an earlier build. Stop the server.
@@ -123,14 +129,25 @@ An invite is the link remote testers open to take a test, one per task flow. Aft
 Then, for each flow, in the folder holding `.validai.json`:
 
 ```
-node ${CLAUDE_SKILL_DIR}/scripts/validai-share.mjs invite --flow <flow key> [--name "<label for the PM>"] [--closes 2026-11-22T23:59] [--opens 2026-11-15T09:00] [--allow "jane@company.com,@company.com"] [--minutes 30]
+node ${CLAUDE_SKILL_DIR}/scripts/validai-share.mjs invite --flow <flow key> [--replace] [--name "<label for the PM>"] [--closes 2026-11-22T23:59] [--opens 2026-11-15T09:00] [--allow "jane@company.com,@company.com"] [--minutes 30]
 ```
 
 - `--flow` is the flow's `key` from `validai-flows.json`. The invite uses that flow's version on the current iteration, and its `testTitle` and `testIntro` (`--title` and `--intro` override them).
 - Dates are the PM's local time. A date alone means the end of that day.
-- The helper prints each join link. Give the PM every link with its flow name and dates, so they can paste them into their messages.
+- The helper prints each join link, and the task's **latest-invite link**. Give the PM both with the flow name and dates.
+- The latest-invite link stays the same across iterations: it opens the task's newest open invite. Recommend it for anything that's hard to edit later (a Pendo guide, a help article, a recurring email). When no invite for the task is open, testers see that the test isn't open right now.
+- `--replace` closes the task's other open and scheduled invites once the new one is made (testers already mid-test can finish). Use it when the new invite replaces an earlier one, which is the usual case on a new iteration; ask the PM first.
 
-An invite stays on the iteration it was created for. After a new iteration, create new links for the new flows; the PM closes the old ones in ValidAI → Invites. Without a CLI token or a shell, the PM creates invites in ValidAI → Invites → **New Invite**.
+To see or close invites:
+
+```
+node ${CLAUDE_SKILL_DIR}/scripts/validai-share.mjs invite list [--flow <flow key>] [--all]
+node ${CLAUDE_SKILL_DIR}/scripts/validai-share.mjs invite close <invite id>
+```
+
+`list` shows open and scheduled invites (closed ones too with `--all`), each with its id, iteration, testers so far and link, then each task's latest-invite link. Close an invite only when the PM asks.
+
+An invite stays on the iteration it was created for. After a new iteration, create new links for the new flows with `--replace`. Without a CLI token or a shell, the PM creates and closes invites in ValidAI → Invites → **New Invite**, and copies a task's latest-invite link from an invite's **⋯** menu.
 
 ## Ship a new iteration
 
@@ -146,25 +163,32 @@ It lists the prototype's open findings (tracked, not yet addressed by an iterati
 
 1. Read the brief (or the findings list) and the prototype. For each finding, restate the problem in a sentence and propose the smallest change that fixes it. Wait for the PM's "yes" (or edits) before changing anything. If the evidence is too thin, or a fix needs a redesign, say so.
 2. Make the changes. **Keep every existing `data-validai-target` on the same control**, because the tested task flows depend on it: if a control moves or is replaced, move its tag with it. Then run the build.
-3. Add an `iteration` block to `validai-flows.json`:
-
-   ```json
-   "iteration": {
-     "changes": "Moved the fiscal year setting to Settings → Global and labeled it \"Fiscal year start\". Added a link to it from the deposits report.",
-     "addressedFindings": ["ai_HpKXkF07TbffwVMyP3LG_f1a2b3c4", "fp_OB6u0z7F_f9e8d7c6"]
-   }
-   ```
-
-   - `changes`: what a tester will notice, in plain words, one sentence per change (≤ 2000 characters). The PM reads it on Insights → Compare next to the before-and-after numbers.
-   - `addressedFindings`: the `Finding id` of each finding your changes address, copied exactly from the brief or from `findings`. Leave out findings you didn't address. Before handing off, show the PM the list as titles ("These changes address: …") and let them add or remove any. Leave it empty only when the changes address no tracked finding (say so to the PM); the push then warns that the iteration isn't linked.
+3. Write down what changed and what it addresses. You pass both on the push or pack command (step 4), so `validai-flows.json` doesn't change for them:
+   - **What changed** (`--changes`): what a tester will notice, in plain words, one sentence per change (≤ 2000 characters). The PM reads it on Insights → Compare next to the before-and-after numbers.
+   - **Findings addressed** (`--addresses`): the `Finding id` of each finding your changes address, copied exactly from the brief or from `findings`, comma-separated. Leave out findings you didn't address. Before handing off, show the PM the list as titles ("These changes address: …") and let them add or remove any. Leave it out only when the changes address no tracked finding (say so to the PM); the push then warns that the iteration isn't linked.
    - Keep `taskFlows` up to date for the new build: in ValidAI, task flows and invites are locked to the iteration they were made for, so the flows in this file are set up fresh on the new iteration. Keep each flow's `key` and step `key`s the same, so results still line up with the earlier iteration. Update a flow only where your changes affect its steps, and show the PM those step changes before handing off.
-4. Run the dry run (**5. Dry run**) on every flow, since a change to one screen can break steps in other flows. First delete `validai-dryrun.json` and every flow's `dryRunSteps`: they're the previous build's run, and only this build's run may be uploaded. If the dry run is skipped this time, set `"dryRun": "skipped"` and leave `dryRunSteps` out. Then hand off the same way as **6. Verify and hand off** (A, B or C). With an `iteration` block:
+4. Run the dry run (**5. Dry run**) on every flow, since a change to one screen can break steps in other flows. First delete `validai-dryrun.json` and every flow's `dryRunSteps`: they're the previous build's run, and only this build's run may be uploaded. If the dry run is skipped this time, set `"dryRun": "skipped"` and leave `dryRunSteps` out. Then hand off the same way as **6. Verify and hand off** (A, B or C), adding what changed:
    - **Push** starts the next iteration with the new build, then sets up the flows on it. It prints the new iteration number. Earlier iterations keep their flows, sessions and invites.
-   - **Package**: the PM opens the prototype in ValidAI → **New Iteration** and drops the `.validai` file. It fills in what changed, ticks the findings, and sets up the flows.
-   - Invites stay on their iteration: offer to create new invite links for the new flows (see **Create invite links**), and remind the PM to close the old ones in ValidAI → Invites when they stop testing the old version.
-5. After a successful hand-off, **delete the `iteration` block** from `validai-flows.json`. It describes one iteration only, and a later push with it still in place would start another iteration with the same text.
+
+     ```
+     node ${CLAUDE_SKILL_DIR}/scripts/validai-share.mjs --flows validai-flows.json [build-dir] --changes "<what changed>" --addresses <finding id>,<finding id>
+     ```
+
+   - **Package**: the same flags on `pack`. The PM opens the prototype in ValidAI → **New Iteration** and drops the `.validai` file. It fills in what changed, ticks the findings, and sets up the flows.
+   - **No shell** (C): put the same two things in the package's `iteration` block (`reference/package.md`).
+   - Invites stay on their iteration: offer to create new invite links for the new flows with `--replace` (see **Create invite links**). The task's latest-invite link moves to the new invite by itself.
+
+   Older files may still hold an `iteration` block from before these flags existed. Remove it; the flags replace it anyway, with a warning.
 
 Finish by telling the PM the iteration number and what it addresses, with the link https://validai.lukantan.com/prototypes. If the push printed that the iteration isn't linked to any findings, or left out finding ids, tell the PM and point them to ValidAI → Insights → **Compare** → **Link findings** for that iteration.
+
+## Read results between iterations
+
+When the PM asks how an iteration did (ValidAI → Insights → **Compare**, or the connector's `compare` tool):
+- Read the count next to every number: ease, time and hint use each say how many testers they're over. Under 10 testers on a side, ValidAI marks the comparison interim; call every "better" or "worse" an early sign, not a result.
+- Quick exits (testers who skipped or never reached at least half the steps, or left within a minute without finishing) count in completion but not in ease or time. Say how many there were when they could change the reading.
+- Flag any step where hint use rose by more than 15 points, or ease fell by more than 1 point, even when completion improved. That's often a fix that moved the problem rather than solving it.
+- Before building the next iteration, check the steps the last one didn't target for drops, so a fix in one place didn't break another.
 
 ## Analyze test results with your own AI
 
