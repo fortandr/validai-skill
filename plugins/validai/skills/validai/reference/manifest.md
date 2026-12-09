@@ -46,6 +46,7 @@
 - `completionMessage` (optional, ≤ 200 characters) is shown to the tester the moment the step completes, right before the ease rating. Write one neutral sentence, in the tester's terms, saying what they just found or did. No praise ("Great job!"), because praise right before a rating inflates it, and no hints about later steps. If you leave it out, the tester sees "Step complete — <first sentence of the instruction>" ("Marked done" on self-report steps).
 - `hint` (optional, ≤ 300 characters) stays hidden until the tester taps "Need a hint?" on the task card. ValidAI records which testers used it, so results separate finding it unaided from finding it with help. Point to the area ("It's under Settings in the left menu"), not the exact control, and never give away later steps.
 - `target.tag` is the element's `data-validai-target` value. `label` is its visible text, and `context` is text around it (for example, the section heading). Give a tag whenever you can: it's matched first, and it survives copy changes.
+- `target.destination` (optional, `interaction` steps only, ≤ 300 characters) is the page or route the target opens, as a path or hash route in the prototype: `"/reports/donors"`, `"/reports.html"` or `"#/reports/donors"`. When a tester skips or gives up on the step but reaches that page through another control, ValidAI flags it ("reached the page another way") on the session and in the analysis. Leave it out for a target that opens a panel or dialog without changing the address. Without it, ValidAI learns the page from testers who clicked the target.
 - Checklist steps use `"targets": [{…}, …]` and `"threshold": N` (default: all targets).
 - `intercept` / `endIntercepts[]`: `responseType` is `scale` (1–5), `choice` (needs `choices`), `reaction`, or `text`. `escalateOnLowScore` applies to `scale` only and asks `followUpQuestion` after a low score.
 - `purpose: "context"` (session-end questions only) marks a question about the tester rather than the prototype: role, team, tools, how often they do the task. The task flow editor marks it "About the tester"; ValidAI labels the answer "About the tester" in the session's notes and in the findings export.
@@ -68,12 +69,13 @@ Every error names a JSON path, e.g. `taskFlows[1].steps[3].target.tag "Pay-Now":
 | `duplicate-key` | Flow keys are unique in the file; step keys are unique within their flow. A step appears at most once in a flow's `dryRunSteps`. |
 | `empty-list` | At least 1 task flow, and at least 1 step per flow. |
 | `too-many` | At most 50 task flows, at most 100 steps per flow, at most 100 `iteration.addressedFindings`, and at most 100 `dryRunSteps` per flow. |
-| `too-long` | `name` ≤ 120, `instruction` ≤ 500, `completionMessage` ≤ 200, `hint` ≤ 300, intercept `question`/`followUpQuestion` ≤ 500, `rationale` ≤ 1000, `testTitle` ≤ 120, `testIntro` ≤ 2000, `source.notes` ≤ 500, `prototype.builtWith` ≤ 60, `generator.name`/`generator.version` ≤ 40, `iteration.changes` ≤ 2000, `dryRunSteps[].note` ≤ 200 characters. |
+| `too-long` | `name` ≤ 120, `instruction` ≤ 500, `completionMessage` ≤ 200, `hint` ≤ 300, intercept `question`/`followUpQuestion` ≤ 500, `rationale` ≤ 1000, `testTitle` ≤ 120, `testIntro` ≤ 2000, `source.notes` ≤ 500, `prototype.builtWith` ≤ 60, `generator.name`/`generator.version` ≤ 40, `iteration.changes` ≤ 2000, `dryRunSteps[].note` ≤ 200 characters, `target.destination` ≤ 300. |
 | `completion-type` | `completionType` must be `interaction`, `appearance`, `checklist` or `self-report`. |
 | `target-required` | `interaction`/`appearance` need `target`; `checklist` needs ≥ 1 `targets`; every target needs a `tag` or a `label`. |
 | `target-forbidden` | `interaction`/`appearance` can't have `targets`/`threshold`; `checklist` can't have `target`; `self-report` can't have any of them. |
 | `threshold-range` | `threshold` is a whole number from 1 to the number of `targets`. |
 | `trigger-invalid` | A step `intercept.trigger` is `step-complete` or `struggle`; `endIntercepts[].trigger` is `session-end`. |
+| `destination-format` | `target.destination` must start with `/` or `#`: a path or hash route in the prototype, not a full URL. |
 | `purpose-invalid` | `purpose` is only allowed on `endIntercepts[]` (session-end questions), and its only value is `"context"`. |
 | `response-type` | `responseType` must be `scale`, `choice`, `reaction` or `text`. |
 | `choices-required` | A `choice` question needs at least 2 non-blank `choices`. |

@@ -2,14 +2,14 @@
 name: validai
 description: Prepare a prototype for user validation in ValidAI — read the prototype, recommend Task Flows from the PM's goals and validation evidence (in-person notes, transcripts, PRD), tag click targets with data-validai-target, then push to ValidAI or package a .validai file; also analyze ValidAI test results with your own AI (export the request, answer it, import the result). Use when the user mentions ValidAI, wants to test or validate a prototype with users, wants task flows created, or wants usability test results analyzed.
 metadata:
-  version: "2026.12.09"
+  version: "2026.12.11"
 ---
 
 # ValidAI: prepare a prototype for validation
 
 Use this when a PM wants to test a prototype in ValidAI: upload it, turn their goals and validation evidence into recommended **Task Flows**, and make testers' clicks register reliably.
 
-ValidAI app: https://validai.lukantan.com · Skill version: 2026.12.09
+ValidAI app: https://validai.lukantan.com · Skill version: 2026.12.11
 
 **Keeping this skill current.** The helper prints a notice after a push when a newer skill is out. In Claude Code, turn on auto-update (`/plugin` → Marketplaces → lukantan → Enable auto-update) or run `claude plugin update validai@lukantan`. In Claude.ai or Cowork, turn on **Sync automatically** for the plugin. Other assistants: download `AGENTS.md` and `validai-share.mjs` again from https://validai.lukantan.com/prototypes/new#assistant. When the PM asks which version they have, it's the one above.
 
@@ -61,13 +61,13 @@ Keep flows to 3–7 steps, and ask sparingly. Wait for the PM's "yes" (or edits)
 - When a step expects a specific choice in a `<select>`, tag the `<option>` (e.g. `<option data-validai-target="ticket-vip">`), not only the select. A tag on the select alone matches a choice only when the target's `label` equals the chosen option's text; if any choice counts, tag the select and leave `label` out.
 - **How `label` is matched:** only for a `<select>` tagged on the select itself, as above. On every other control (buttons, links, chips, options with their own tag) the tag alone decides and `label` is ignored, so a chip whose text differs from `label` still counts. Use `label` there only as a note for the PM.
 - JSX: `<button data-validai-target="pay-now">`. If a custom component doesn't pass unknown props through to the DOM, put the attribute on the DOM element inside it.
-- **Other ways to the same place.** For each target that opens a page or route, search the source for every other link or button that leads there (same `href`, route or handler). If one has no tag, a tester who uses it reaches the right place without completing the step. List them for the PM and ask whether to give each the same tag (then it counts) or leave it untagged (then it doesn't). Do this again on every iteration, because new links get added.
+- **Other ways to the same place.** For each target that opens a page or route, search the source for every other link or button that leads there (same `href`, route or handler). If one has no tag, a tester who uses it reaches the right place without completing the step. List them for the PM and ask whether to give each the same tag (then it counts) or leave it untagged (then it doesn't). Do this again on every iteration, because new links get added. For a target that opens its own page or route, set `target.destination` to that path or hash route (`reference/manifest.md`), so ValidAI can tell testers who reached the page another way from testers who got lost.
 - **Shared tags.** When one tag is on more than one control, list them and confirm with the PM that any of them should count. Otherwise give each its own tag.
 - Show the PM the diff before applying it. Then run the build.
 
 ## 5. Dry run
 
-First, write `validai-flows.json` (format and rules: `reference/manifest.md`). Set `prototype.builtWith` to the assistant you are running in (e.g. "Claude Code", "Claude.ai", "Cursor", "Codex") — ValidAI shows it as the prototype's "Built with" label. Also set `"generator": { "name": "validai-skill", "version": "2026.12.09" }` exactly as written here, so ValidAI can tell the PM when this skill is out of date.
+First, write `validai-flows.json` (format and rules: `reference/manifest.md`). Set `prototype.builtWith` to the assistant you are running in (e.g. "Claude Code", "Claude.ai", "Cursor", "Codex") — ValidAI shows it as the prototype's "Built with" label. Also set `"generator": { "name": "validai-skill", "version": "2026.12.11" }` exactly as written here, so ValidAI can tell the PM when this skill is out of date.
 
 Before anything is uploaded, walk every flow the way a tester would, against the local build. This catches steps that can't be done, controls that don't count when clicked, and instructions that give the answer away, so they're fixed before real testers spend time on them.
 
