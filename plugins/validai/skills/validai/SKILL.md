@@ -2,14 +2,14 @@
 name: validai
 description: Prepare a prototype for user validation in ValidAI — read the prototype, recommend Task Flows from the PM's goals and validation evidence (in-person notes, transcripts, PRD), tag click targets with data-validai-target, then push to ValidAI or package a .validai file; also analyze ValidAI test results with your own AI (export the request, answer it, import the result). Use when the user mentions ValidAI, wants to test or validate a prototype with users, wants task flows created, or wants usability test results analyzed.
 metadata:
-  version: "2026.12.12"
+  version: "2026.12.13"
 ---
 
 # ValidAI: prepare a prototype for validation
 
 Use this when a PM wants to test a prototype in ValidAI: upload it, turn their goals and validation evidence into recommended **Task Flows**, and make testers' clicks register reliably.
 
-ValidAI app: https://validai.lukantan.com · Skill version: 2026.12.12
+ValidAI app: https://validai.lukantan.com · Skill version: 2026.12.13
 
 **Keeping this skill current.** The helper prints a notice after a push when a newer skill is out. In Claude Code, turn on auto-update (`/plugin` → Marketplaces → lukantan → Enable auto-update) or run `claude plugin update validai@lukantan`. In Claude.ai or Cowork, turn on **Sync automatically** for the plugin. Other assistants: download `AGENTS.md` and `validai-share.mjs` again from https://validai.lukantan.com/prototypes/new#assistant. When the PM asks which version they have, it's the one above.
 
@@ -67,7 +67,7 @@ Keep flows to 3–7 steps, and ask sparingly. Wait for the PM's "yes" (or edits)
 
 ## 5. Dry run
 
-First, write `validai-flows.json` (format and rules: `reference/manifest.md`). Set `prototype.builtWith` to the assistant you are running in (e.g. "Claude Code", "Claude.ai", "Cursor", "Codex") — ValidAI shows it as the prototype's "Built with" label. Also set `"generator": { "name": "validai-skill", "version": "2026.12.12" }` exactly as written here, so ValidAI can tell the PM when this skill is out of date.
+First, write `validai-flows.json` (format and rules: `reference/manifest.md`). Set `prototype.builtWith` to the assistant you are running in (e.g. "Claude Code", "Claude.ai", "Cursor", "Codex") — ValidAI shows it as the prototype's "Built with" label. Also set `"generator": { "name": "validai-skill", "version": "2026.12.13" }` exactly as written here, so ValidAI can tell the PM when this skill is out of date.
 
 Before anything is uploaded, walk every flow the way a tester would, against the local build. This catches steps that can't be done, controls that don't count when clicked, and instructions that give the answer away, so they're fixed before real testers spend time on them.
 
@@ -125,11 +125,12 @@ An invite is the link remote testers open to take a test, one per task flow. Aft
 2. When should each link open and close? (Testers can only start between those times; tests already started can finish.)
 3. Anyone with the link, or only certain emails or `@company.com` domains?
 4. A time limit per test? (Default: none. 30 minutes suits most flows.)
+5. Should the join form ask testers if the PM can follow up? (Default: no.) Will a Pendo guide link to it? If so, its guide ID.
 
 Then, for each flow, in the folder holding `.validai.json`:
 
 ```
-node ${CLAUDE_SKILL_DIR}/scripts/validai-share.mjs invite --flow <flow key> [--replace] [--name "<label for the PM>"] [--closes 2026-11-22T23:59] [--opens 2026-11-15T09:00] [--allow "jane@company.com,@company.com"] [--minutes 30]
+node ${CLAUDE_SKILL_DIR}/scripts/validai-share.mjs invite --flow <flow key> [--replace] [--name "<label for the PM>"] [--closes 2026-11-22T23:59] [--opens 2026-11-15T09:00] [--allow "jane@company.com,@company.com"] [--minutes 30] [--follow-up] [--pendo-guide <guide id>]
 ```
 
 - `--flow` is the flow's `key` from `validai-flows.json`. The invite uses that flow's version on the current iteration, and its `testTitle` and `testIntro` (`--title` and `--intro` override them).
@@ -137,6 +138,9 @@ node ${CLAUDE_SKILL_DIR}/scripts/validai-share.mjs invite --flow <flow key> [--r
 - The helper prints each join link, and the task's **latest-invite link**. Give the PM both with the flow name and dates.
 - The latest-invite link stays the same across iterations: it opens the task's newest open invite. Recommend it for anything that's hard to edit later (a Pendo guide, a help article, a recurring email). When no invite for the task is open, testers see that the test isn't open right now.
 - `--replace` closes the task's other open and scheduled invites once the new one is made (testers already mid-test can finish). Use it when the new invite replaces an earlier one, which is the usual case on a new iteration; ask the PM first.
+- `--follow-up` adds an unticked box under the tester's email: "You can contact me about my answers." The PM sees "OK to follow up" on sessions where it was ticked. Only the PM sees testers' emails.
+- `--pendo-guide <guide id>` (1 to 100 letters, digits, `_` or `-`) prints a **link for the Pendo guide** that adds `?pendo_guide=<id>&pendo_visitor={{visitor.id}}`. Give it to the PM to paste as the guide button's link; Pendo fills in the visitor. Each session from that link records the guide and the Pendo visitor ID, which the PM can download from the flow's Results page. The latest-invite version only records them while the open invite has the same guide ID, so pass the same `--pendo-guide` on later invites for the task.
+- Follow-up permission, emails and Pendo visitor IDs never reach the connector, the AI analysis or the shared exports. Don't ask for them.
 
 To see or close invites:
 
@@ -145,7 +149,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/validai-share.mjs invite list [--flow <flow key
 node ${CLAUDE_SKILL_DIR}/scripts/validai-share.mjs invite close <invite id>
 ```
 
-`list` shows open and scheduled invites (closed ones too with `--all`), each with its id, iteration, testers so far and link, then each task's latest-invite link. Close an invite only when the PM asks.
+`list` shows open and scheduled invites (closed ones too with `--all`), each with its id, iteration, testers so far, link, follow-up ask and Pendo guide link, then each task's latest-invite link. Close an invite only when the PM asks.
 
 An invite stays on the iteration it was created for. After a new iteration, create new links for the new flows with `--replace`. Without a CLI token or a shell, the PM creates and closes invites in ValidAI → Invites → **New Invite**, and copies a task's latest-invite link from an invite's **⋯** menu.
 

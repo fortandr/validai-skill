@@ -219,7 +219,7 @@ function describeRootAbsolute(files) {
 }
 
 // cli/src/version.ts
-var HELPER_VERSION = true ? "2026.12.12" : "dev";
+var HELPER_VERSION = true ? "2026.12.13" : "dev";
 var CLIENT_HEADER = { "X-ValidAI-Client": `validai-share/${HELPER_VERSION}` };
 
 // cli/src/api.ts
@@ -2235,7 +2235,9 @@ ${ANALYSIS_USAGE}`;
 ${ANALYSIS_USAGE}`;
   return out;
 }
-var INVITE_USAGE = "Usage: validai-share invite --flow <key> [--replace] [--name <label>] [--title <tester title>] [--intro <text>]\n         [--opens <date-time>] [--closes <date-time>] [--allow <emails/@domains, comma-separated>] [--minutes <N>]\n       validai-share invite list [--flow <key>] [--all] [--json]\n       validai-share invite close <invite id>\n  Dates are your local time, e.g. 2026-11-22T23:59. --replace closes the task's other open invites.";
+var INVITE_USAGE = "Usage: validai-share invite --flow <key> [--replace] [--name <label>] [--title <tester title>] [--intro <text>]\n         [--opens <date-time>] [--closes <date-time>] [--allow <emails/@domains, comma-separated>] [--minutes <N>]\n         [--follow-up] [--pendo-guide <guide id>]\n       validai-share invite list [--flow <key>] [--all] [--json]\n       validai-share invite close <invite id>\n  Dates are your local time, e.g. 2026-11-22T23:59. --replace closes the task's other open invites.\n  --follow-up asks testers if you can follow up. --pendo-guide records the Pendo guide and visitor on each session.";
+var PENDO_GUIDE_RE = /^[A-Za-z0-9_-]{1,100}$/;
+var pendoLink = (url, guideId) => `${url}?pendo_guide=${encodeURIComponent(guideId)}&pendo_visitor={{visitor.id}}`;
 function localTime(v) {
   if (!v) return NaN;
   const ms = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T23:59` : v).getTime();
@@ -2295,7 +2297,16 @@ ${INVITE_USAGE}`;
       if (a === "--opens") req.opensAt = ms;
       else req.closesAt = ms;
     } else if (a === "--replace") req.replace = true;
-    else if (a === "--allow") req.allowedEmails = (val() ?? "").split(",").map((e) => e.trim()).filter(Boolean);
+    else if (a === "--follow-up") req.askFollowUp = true;
+    else if (a === "--pendo-guide") {
+      const g = val();
+      if (!g || !PENDO_GUIDE_RE.test(g)) {
+        out.error = `--pendo-guide needs the guide id: 1 to 100 letters, digits, _ or -
+${INVITE_USAGE}`;
+        break;
+      }
+      req.pendoGuideId = g;
+    } else if (a === "--allow") req.allowedEmails = (val() ?? "").split(",").map((e) => e.trim()).filter(Boolean);
     else if (a === "--minutes") {
       const m = Number(val());
       if (!Number.isFinite(m) || m < 1) {
@@ -2415,11 +2426,30 @@ function formatInviteList(r, appUrl, all) {
     lines.push(`${i2.name}${i2.flowKey ? ` [${i2.flowKey}]` : ""}: ${bits.join(", ")}`);
     lines.push(`  Invite id: ${i2.id}`);
     lines.push(`  ${appUrl}${i2.joinPath}`);
+    if (i2.askFollowUp) lines.push("  Asks testers if you can follow up");
+    if (i2.pendoGuideId) lines.push(`  Pendo guide ${i2.pendoGuideId}: ${pendoLink(`${appUrl}${i2.joinPath}`, i2.pendoGuideId)}`);
   }
   const links = Object.entries(r.latestLinks);
   if (links.length) {
     lines.push("", "Latest-invite links (stay the same across iterations):");
     for (const [k, p] of links) lines.push(`  ${k}: ${appUrl}${p}`);
+  }
+  return lines;
+}
+function formatInviteCreated(r, appUrl) {
+  const lines = [`\u2713 Created invite "${r.name}" (iteration ${r.iteration})`];
+  if (r.opensAt) lines.push(`  Opens ${when(r.opensAt)}`);
+  if (r.closesAt) lines.push(`  Closes ${when(r.closesAt)}`);
+  if (r.closed?.length) lines.push(`  Closed ${r.closed.length} earlier invite${r.closed.length === 1 ? "" : "s"} for this task`);
+  if (r.askFollowUp) lines.push("  Asks testers if you can follow up");
+  lines.push(`\u2192 ${appUrl}${r.joinPath}`);
+  if (r.latestPath) lines.push(`  Latest-invite link (same across iterations): ${appUrl}${r.latestPath}`);
+  if (r.pendoGuideId) {
+    lines.push(`  Link for your Pendo guide: ${pendoLink(`${appUrl}${r.joinPath}`, r.pendoGuideId)}`);
+    lines.push("  Paste this as the guide button's link. Pendo fills in the visitor.");
+    if (r.latestPath) {
+      lines.push(`  Latest-invite version: ${pendoLink(`${appUrl}${r.latestPath}`, r.pendoGuideId)} (make later invites with the same --pendo-guide)`);
+    }
   }
   return lines;
 }
@@ -2442,12 +2472,7 @@ async function runInvite(args, cwd, appUrl, token) {
       return 0;
     }
     const r = await createInvite(appUrl, token, ref.prototypeId, args.invite);
-    console.log(`\u2713 Created invite "${r.name}" (iteration ${r.iteration})`);
-    if (r.opensAt) console.log(`  Opens ${when(r.opensAt)}`);
-    if (r.closesAt) console.log(`  Closes ${when(r.closesAt)}`);
-    if (r.closed?.length) console.log(`  Closed ${r.closed.length} earlier invite${r.closed.length === 1 ? "" : "s"} for this task`);
-    console.log(`\u2192 ${appUrl}${r.joinPath}`);
-    if (r.latestPath) console.log(`  Latest-invite link (same across iterations): ${appUrl}${r.latestPath}`);
+    for (const line of formatInviteCreated(r, appUrl)) console.log(line);
     return 0;
   } catch (err2) {
     console.error(`\u2717 ${err2.message}`);
@@ -2664,6 +2689,7 @@ if (invokedAsScript) {
 }
 export {
   formatFindings,
+  formatInviteCreated,
   formatInviteList,
   main,
   parseArgs
