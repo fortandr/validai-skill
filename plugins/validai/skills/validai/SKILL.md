@@ -2,14 +2,14 @@
 name: validai
 description: Prepare a prototype for user validation in ValidAI — read the prototype, recommend Task Flows from the PM's goals and validation evidence (in-person notes, transcripts, PRD), tag click targets with data-validai-target, then push to ValidAI or package a .validai file; also analyze ValidAI test results with your own AI (export the request, answer it, import the result). Use when the user mentions ValidAI, wants to test or validate a prototype with users, wants task flows created, or wants usability test results analyzed.
 metadata:
-  version: "2026.12.13"
+  version: "2026.12.14"
 ---
 
 # ValidAI: prepare a prototype for validation
 
 Use this when a PM wants to test a prototype in ValidAI: upload it, turn their goals and validation evidence into recommended **Task Flows**, and make testers' clicks register reliably.
 
-ValidAI app: https://validai.lukantan.com · Skill version: 2026.12.13
+ValidAI app: https://validai.lukantan.com · Skill version: 2026.12.14
 
 **Keeping this skill current.** The helper prints a notice after a push when a newer skill is out. In Claude Code, turn on auto-update (`/plugin` → Marketplaces → lukantan → Enable auto-update) or run `claude plugin update validai@lukantan`. In Claude.ai or Cowork, turn on **Sync automatically** for the plugin. Other assistants: download `AGENTS.md` and `validai-share.mjs` again from https://validai.lukantan.com/prototypes/new#assistant. When the PM asks which version they have, it's the one above.
 
@@ -67,7 +67,7 @@ Keep flows to 3–7 steps, and ask sparingly. Wait for the PM's "yes" (or edits)
 
 ## 5. Dry run
 
-First, write `validai-flows.json` (format and rules: `reference/manifest.md`). Set `prototype.builtWith` to the assistant you are running in (e.g. "Claude Code", "Claude.ai", "Cursor", "Codex") — ValidAI shows it as the prototype's "Built with" label. Also set `"generator": { "name": "validai-skill", "version": "2026.12.13" }` exactly as written here, so ValidAI can tell the PM when this skill is out of date.
+First, write `validai-flows.json` (format and rules: `reference/manifest.md`). Set `prototype.builtWith` to the assistant you are running in (e.g. "Claude Code", "Claude.ai", "Cursor", "Codex") — ValidAI shows it as the prototype's "Built with" label. Also set `"generator": { "name": "validai-skill", "version": "2026.12.14" }` exactly as written here, so ValidAI can tell the PM when this skill is out of date.
 
 Before anything is uploaded, walk every flow the way a tester would, against the local build. This catches steps that can't be done, controls that don't count when clicked, and instructions that give the answer away, so they're fixed before real testers spend time on them.
 
@@ -170,13 +170,15 @@ It lists the prototype's open findings (tracked, not yet addressed by an iterati
 3. Write down what changed and what it addresses. You pass both on the push or pack command (step 4), so `validai-flows.json` doesn't change for them:
    - **What changed** (`--changes`): what a tester will notice, in plain words, one sentence per change (≤ 2000 characters). The PM reads it on Insights → Compare next to the before-and-after numbers.
    - **Findings addressed** (`--addresses`): the `Finding id` of each finding your changes address, copied exactly from the brief or from `findings`, comma-separated. Leave out findings you didn't address. Before handing off, show the PM the list as titles ("These changes address: …") and let them add or remove any. Leave it out only when the changes address no tracked finding (say so to the PM); the push then warns that the iteration isn't linked.
-   - Keep `taskFlows` up to date for the new build: in ValidAI, task flows and invites are locked to the iteration they were made for, so the flows in this file are set up fresh on the new iteration. Keep each flow's `key` and step `key`s the same, so results still line up with the earlier iteration. Update a flow only where your changes affect its steps, and show the PM those step changes before handing off.
+   - Keep `taskFlows` up to date for the new build: in ValidAI, task flows and invites are locked to the iteration they were made for, so a flow whose steps changed is set up fresh on the new iteration. Keep each flow's `key` and step `key`s the same, so results still line up with the earlier iteration. Update a flow only where your changes affect its steps, and show the PM those step changes before handing off.
 4. Run the dry run (**5. Dry run**) on every flow, since a change to one screen can break steps in other flows. First delete `validai-dryrun.json` and every flow's `dryRunSteps`: they're the previous build's run, and only this build's run may be uploaded. If the dry run is skipped this time, set `"dryRun": "skipped"` and leave `dryRunSteps` out. Then hand off the same way as **6. Verify and hand off** (A, B or C), adding what changed:
    - **Push** starts the next iteration with the new build, then sets up the flows on it. It prints the new iteration number. Earlier iterations keep their flows, sessions and invites.
 
      ```
      node ${CLAUDE_SKILL_DIR}/scripts/validai-share.mjs --flows validai-flows.json [build-dir] --changes "<what changed>" --addresses <finding id>,<finding id>
      ```
+
+     A flow whose tester-facing content is unchanged stays on its own iteration and build, with its testers and invites. The push report lists these as `Kept on iteration N (unchanged, M sessions)`. If every flow was kept, it warns that no flow moved. Add `--move <key>[,<key>]` to move a kept flow to the new build anyway. Use it when your changes alter screens a flow passes through but the flow's steps are the same. Don't use it otherwise: it starts that flow's sample of testers over.
 
    - **Package**: the same flags on `pack`. The PM opens the prototype in ValidAI → **New Iteration** and drops the `.validai` file. It fills in what changed, ticks the findings, and sets up the flows.
    - **No shell** (C): put the same two things in the package's `iteration` block (`reference/package.md`).
