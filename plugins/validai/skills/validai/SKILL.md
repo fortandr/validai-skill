@@ -2,14 +2,14 @@
 name: validai
 description: Prepare a prototype for user validation in ValidAI — read the prototype, recommend Task Flows from the PM's goals and validation evidence (in-person notes, transcripts, PRD), tag click targets with data-validai-target, then push to ValidAI or package a .validai file; also analyze ValidAI test results with your own AI (export the request, answer it, import the result). Use when the user mentions ValidAI, wants to test or validate a prototype with users, wants task flows created, or wants usability test results analyzed.
 metadata:
-  version: "2026.12.15"
+  version: "2026.12.16"
 ---
 
 # ValidAI: prepare a prototype for validation
 
 Use this when a PM wants to test a prototype in ValidAI: upload it, turn their goals and validation evidence into recommended **Task Flows**, and make testers' clicks register reliably.
 
-ValidAI app: https://validai.lukantan.com · Skill version: 2026.12.15
+ValidAI app: https://validai.lukantan.com · Skill version: 2026.12.16
 
 **Keeping this skill current.** The helper prints a notice after a push when a newer skill is out. In Claude Code, turn on auto-update (`/plugin` → Marketplaces → lukantan → Enable auto-update) or run `claude plugin update validai@lukantan`. In Claude.ai or Cowork, turn on **Sync automatically** for the plugin. Other assistants: download `AGENTS.md` and `validai-share.mjs` again from https://validai.lukantan.com/prototypes/new#assistant. When the PM asks which version they have, it's the one above.
 
@@ -67,7 +67,7 @@ Keep flows to 3–7 steps, and ask sparingly. Wait for the PM's "yes" (or edits)
 
 ## 5. Dry run
 
-First, write `validai-flows.json` (format and rules: `reference/manifest.md`). Set `prototype.builtWith` to the assistant you are running in (e.g. "Claude Code", "Claude.ai", "Cursor", "Codex") — ValidAI shows it as the prototype's "Built with" label. Also set `"generator": { "name": "validai-skill", "version": "2026.12.15" }` exactly as written here, so ValidAI can tell the PM when this skill is out of date.
+First, write `validai-flows.json` (format and rules: `reference/manifest.md`). Set `prototype.builtWith` to the assistant you are running in (e.g. "Claude Code", "Claude.ai", "Cursor", "Codex") — ValidAI shows it as the prototype's "Built with" label. Also set `"generator": { "name": "validai-skill", "version": "2026.12.16" }` exactly as written here, so ValidAI can tell the PM when this skill is out of date.
 
 Before anything is uploaded, walk every flow the way a tester would, against the local build. This catches steps that can't be done, controls that don't count when clicked, and instructions that give the answer away, so they're fixed before real testers spend time on them.
 

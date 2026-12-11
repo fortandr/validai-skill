@@ -219,7 +219,7 @@ function describeRootAbsolute(files) {
 }
 
 // cli/src/version.ts
-var HELPER_VERSION = true ? "2026.12.15" : "dev";
+var HELPER_VERSION = true ? "2026.12.16" : "dev";
 var CLIENT_HEADER = { "X-ValidAI-Client": `validai-share/${HELPER_VERSION}` };
 
 // cli/src/api.ts
@@ -936,7 +936,7 @@ function printTagIssues(issues, out, withHint = true) {
 }
 function printReport(report, out, printNotice = true) {
   for (const f of report.flows) {
-    if (f.action === "keep" && f.reason) out.log(`  \u2713 ${f.name} \u2014 ${f.reason}`);
+    if (f.reason && /^[A-Z]/.test(f.reason)) out.log(`  \u2713 ${f.name} \u2014 ${f.reason}`);
     else out.log(`  \u2713 ${f.name} \u2014 ${ACTION_TEXT[f.action]}${f.reason ? ` (${f.reason})` : ""}`);
   }
   const notice = report.skillNotice;
@@ -2196,6 +2196,11 @@ ${SERVE_USAGE}`;
   }
   return out;
 }
+function listValue(rest, i2) {
+  const next = rest[i2 + 1];
+  if (next === void 0 || next.startsWith("--")) return [];
+  return next.split(",").map((x2) => x2.trim()).filter(Boolean);
+}
 function parseArgs(argv) {
   if (argv[0] === "analysis") return parseAnalysisArgs(argv.slice(1));
   if (argv[0] === "invite") return parseInviteArgs(argv.slice(1));
@@ -2225,9 +2230,12 @@ function parseArgs(argv) {
       out.changes = rest[++i2];
       if (!out.changes?.trim()) out.error = "--changes needs a summary of what changed, in quotes";
     } else if (!isLogin && a === "--addresses") {
-      out.addresses = (rest[++i2] ?? "").split(",").map((x2) => x2.trim()).filter(Boolean);
+      out.addresses = listValue(rest, i2);
+      if (rest[i2 + 1] !== void 0 && !rest[i2 + 1].startsWith("--")) i2 += 1;
+      if (out.addresses.length === 0) out.error = "--addresses needs finding ids, e.g. --addresses <id>,<id>";
     } else if (!isLogin && a === "--move") {
-      const keys = (rest[++i2] ?? "").split(",").map((x2) => x2.trim()).filter(Boolean);
+      const keys = listValue(rest, i2);
+      if (rest[i2 + 1] !== void 0 && !rest[i2 + 1].startsWith("--")) i2 += 1;
       if (keys.length === 0) out.error = "--move needs flow keys from validai-flows.json, e.g. --move checkout";
       else out.move = [...out.move ?? [], ...keys];
     } else if (!isLogin && a === "--allow-root") {
